@@ -45,6 +45,8 @@ init
 
     vars.getAJobDone = false;
     vars.cooperHangarDefenceDone = 0;
+    vars.jollyboatDone = false;
+    vars.dynamicDuoDone = false;
 
     current.isLoading = vars.reader.ReadUInt32();
     current.currentJob = vars.reader.ReadUInt32();
@@ -255,6 +257,8 @@ onReset
     vars.currentAirTimeSection = 0;
     vars.getAJobDone = false;
     vars.cooperHangarDefenceDone = 0;
+    vars.jollyboatDone = false;
+    vars.dynamicDuoDone = false;
 }
 
 split
@@ -643,10 +647,14 @@ split
     {
         if (current.gameSpeed == 0 && old.gameSpeed == 1) 
         {
-            if (current.currentCheckpoint == 4083) 
-            { 
+            if (current.currentCheckpoint == 4083)
+            {
                 // Jollyboat of Destruction
-                vars.splitPending = true;
+                if (vars.jollyboatDone == false)
+                {
+                    vars.jollyboatDone = true;
+                    vars.splitPending = true;
+                }
             }
             else if (current.currentCheckpoint == 2040) 
             {
@@ -675,20 +683,29 @@ split
             // Operation: Reverse Double-Cross
             return true;
         }
-        if (old.currentCheckpoint == 4083 && current.currentCheckpoint != 4083) 
-        { 
-            // Jollyboat of Destruction (2nd outcome)
+        if (old.currentCheckpoint == 4083 && current.currentCheckpoint != 4083)
+        {
+            // Jollyboat of Destruction (2nd outcome). The checkpoint only leaves 4083 at the
+            // job complete autosave, after the game speed split above has already fired.
+            if (vars.jollyboatDone == false)
+            {
+                vars.jollyboatDone = true;
+                vars.splitPending = true;
+            }
+        }
+        else if (current.currentCheckpoint == 3923 && old.currentCheckpoint != 3923)
+        {
+            // The Talk of the Pirates
             vars.splitPending = true;
         }
-        else if (current.currentCheckpoint == 3923 && old.currentCheckpoint != 3923) 
+        else if (vars.dynamicDuoDone == false
+            && ((current.currentCheckpoint == 4001 && old.currentCheckpoint != 4001)
+                || (old.currentCheckpoint == 3999 && current.currentCheckpoint == 0xFFFFFFFF)))
         {
-            // The Talk of the Pirates 
-            vars.splitPending = true; 
-        }
-        else if (current.currentCheckpoint == 4001 && old.currentCheckpoint != 4001) 
-        {
-            // Dynamic Duo 
-            vars.splitPending = true; 
+            // Dynamic Duo. 4001 only shows for a moment before the checkpoint goes to -1
+            // at the job complete screen, so going from the final cutscene's 3999 to -1 counts too.
+            vars.dynamicDuoDone = true;
+            vars.splitPending = true;
         }
     }
 
